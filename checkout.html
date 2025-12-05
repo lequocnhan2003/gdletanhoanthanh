@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xác nhận & Thanh toán Đặt phòng</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="css/checkout_style.css" />
+    <script src="auth/auth.js"></script>
+  </head>
+  <body>
+    <main class="checkout-container">
+      <a href="dashboard.html" class="btn-back-checkout"> ← Quay lại </a>
+
+      <h1>Xác nhận & Thanh toán Đặt phòng</h1>
+      <p>
+        Đây là nơi bạn điền thông tin cá nhân, chọn phương thức thanh toán và
+        xác nhận đặt phòng.
+      </p>
+
+      <form id="payment-form" class="customer-info-form">
+        <section class="summary-box">
+          <h2>Chi tiết Đơn hàng</h2>
+          <div id="booking-details">
+            <p>Khách sạn: <span id="hotel-name-display">Đang tải...</span></p>
+            <p>Địa điểm: <span id="location-display">Đang tải...</span></p>
+            <p>
+              Loại phòng đã chọn:
+              <span id="room-type-display">Đơn (Single)</span>
+            </p>
+
+            <hr />
+
+            <p>Tổng giá thuê phòng:</p>
+            <p class="final-price">
+              <span id="room-price-display">1.500.000 VND</span>
+            </p>
+            <p class="tax-note">(Đã bao gồm thuế GTGT)</p>
+          </div>
+        </section>
+
+        <section class="service-section">
+          <h2>🎉 Thêm Dịch vụ & Ưu đãi</h2>
+          <div class="service-list">
+            <a href="services.html" class="btn-view-menu" target="_blank">
+              Xem Menu Dịch vụ & Đặt món
+            </a>
+
+            <p class="service-total" id="service-total-display">
+              Tổng dịch vụ: 0 VND
+            </p>
+          </div>
+        </section>
+
+        <h2>Thông tin Khách hàng</h2>
+        <div class="input-group">
+          <input
+            type="text"
+            id="customer-name"
+            placeholder="Họ và Tên"
+            required
+          />
+        </div>
+        <div class="input-group">
+          <input
+            type="email"
+            id="customer-email"
+            placeholder="Email"
+            required
+          />
+        </div>
+        <div class="input-group">
+          <input
+            type="tel"
+            id="customer-phone"
+            placeholder="Số điện thoại"
+            required
+          />
+        </div>
+        <div class="input-group">
+          <input
+            type="text"
+            id="customer-cccd"
+            placeholder="Căn cước công dân (CCCD)"
+            required
+          />
+        </div>
+        <div class="input-group">
+          <label>Ngày đặt:</label>
+          <input type="date" id="booking-date" required />
+        </div>
+        <div class="input-group">
+          <label>Ngày trả:</label>
+          <input type="date" id="checkout-date" required />
+        </div>
+        <div class="input-group">
+          <textarea
+            id="customer-notes"
+            placeholder="Ghi chú (tùy chọn)"
+            rows="4"
+            style="
+              width: 100%;
+              padding: 10px;
+              border-radius: 5px;
+              border: 1px solid #ccc;
+            "
+          ></textarea>
+        </div>
+
+        <section class="payment-section">
+          <h2>Phương thức Thanh toán</h2>
+          <select id="payment-method" required>
+            <option value="" disabled selected>Chọn Phương thức</option>
+            <option value="transfer">Chuyển khoản Ngân hàng</option>
+            <option value="card">Thẻ Tín dụng / Ghi nợ</option>
+            <option value="cash">Thanh toán tại Khách sạn</option>
+          </select>
+
+          <div id="card-details" style="display: none">
+            <input type="text" placeholder="Số Thẻ" maxlength="16" />
+            <input type="text" placeholder="Tên Chủ thẻ" />
+            <div style="display: flex; gap: 10px">
+              <input type="text" placeholder="MM/YY" style="width: 50%" />
+              <input type="text" placeholder="CVC" style="width: 50%" />
+            </div>
+          </div>
+        </section>
+
+        <div class="final-total">
+          <hr />
+          <p>Tổng số tiền phải trả:</p>
+          <p class="grand-total">
+            <span id="grand-total-display">1.500.000 VND</span>
+          </p>
+        </div>
+
+        <button type="submit" class="btn-primary">HOÀN TẤT THANH TOÁN</button>
+      </form>
+    </main>
+
+    <script src="auth/rooms.js"></script>
+    <script>
+      // Khởi tạo trang checkout khi tải
+      window.addEventListener("DOMContentLoaded", function () {
+        // Khởi tạo checkout khi trang tải
+      });
+
+      // Tên khóa lưu trữ giỏ hàng dịch vụ
+      const SERVICE_CART_KEY = "serviceCart";
+
+      // Lấy giỏ hàng hiện tại từ localStorage
+      function getServiceCart() {
+        const cartString = localStorage.getItem(SERVICE_CART_KEY);
+        return cartString ? JSON.parse(cartString) : [];
+      }
+
+      // Lấy thông tin từ URL
+      function getQueryParams() {
+        const params = {};
+        new URLSearchParams(window.location.search).forEach((value, key) => {
+          params[key] = value;
+        });
+        return params;
+      }
+
+      // Hàm khởi tạo checkout
+      function initializeCheckout() {
+        calculateTotal();
+      }
+
+      // Khởi tạo checkout
+      initializeCheckout();
+
+      // HÀM TÍNH TỔNG TIỀN (QUAN TRỌNG)
+      function calculateTotal() {
+        const params = getQueryParams();
+        const roomType = params.roomType || "Single";
+
+        // Giả định giá phòng (Dựa trên dữ liệu bạn đã cung cấp)
+        let basePrice = roomType === "Double" ? 2250000 : 1500000; // Cần dùng giá thực tế từ rooms.js
+
+        // 1. Tính toán Dịch vụ từ GIỎ HÀNG (localStorage)
+        const serviceCart = getServiceCart();
+        let serviceTotal = 0;
+
+        serviceCart.forEach((item) => {
+          serviceTotal += item.price * item.quantity;
+        });
+
+        // 2. Cập nhật giao diện tổng dịch vụ
+        const serviceDisplayElement = document.getElementById(
+          "service-total-display"
+        );
+        if (serviceCart.length > 0) {
+          // Hiển thị tổng dịch vụ và số lượng món đã đặt
+          serviceDisplayElement.textContent =
+            serviceTotal.toLocaleString("vi-VN") +
+            ` VND (Đã đặt: ${serviceCart.length} món)`;
+        } else {
+          // Nếu không có dịch vụ, hiển thị 0 VND
+          serviceDisplayElement.textContent = "0 VND";
+        }
+
+        var xx = localStorage.getItem("priceLocal");
+
+        // 1. Chuyển chuỗi thành số
+        let numericPrice = parseInt(xx.replace(/\D/g, ""));
+
+        // 2. Format giá phòng để hiển thị
+        document.getElementById("room-price-display").textContent =
+          numericPrice.toLocaleString("vi-VN") + " VND";
+
+        // 3. Tính tổng cuối cùng
+        const finalGrandTotal = numericPrice + serviceTotal;
+
+        // 4. Hiển thị tổng cuối
+        document.getElementById("grand-total-display").textContent =
+          finalGrandTotal.toLocaleString("vi-VN") + " VND";
+
+        // Debug
+        // console.log("numericPrice:", numericPrice);
+        // console.log("serviceTotal:", serviceTotal);
+        // console.log("finalGrandTotal:", finalGrandTotal);
+
+        var tt = localStorage.setItem("finalTotal", finalGrandTotal);
+
+        // Cập nhật chi tiết Khách sạn (Ví dụ, vì rooms.js không tải được)
+        document.getElementById("hotel-name-display").textContent =
+          "Mường Thanh Grand Đà Nẵng";
+        document.getElementById("location-display").textContent = "Đà Nẵng";
+        document.getElementById("room-type-display").textContent =
+          roomType === "Double"
+            ? "Đôi (Double/Twin Room)"
+            : "Đơn (Single Room)";
+
+        // Tính tổng tiền ngay khi tải trang
+        // calculateTotal();
+      }
+
+      // **CƠ CHẾ KHẮC PHỤC LỖI CẬP NHẬT TỔNG TIỀN:**
+      // Khi người dùng chuyển từ services.html (cửa sổ pop-up) quay lại tab checkout.html,
+      // sự kiện 'focus' sẽ được kích hoạt, buộc hàm tính toán chạy lại.
+      window.addEventListener("focus", calculateTotal);
+
+      // Xử lý khi trang tải xong
+      // window.onload = updateCheckoutPage;
+
+      // Xử lý Form Thanh toán
+      document
+        .getElementById("payment-form")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+
+          // Lấy dữ liệu từ FORM
+          const customerName = document.getElementById("customer-name").value;
+          const customerEmail = document.getElementById("customer-email").value;
+          const customerPhone = document.getElementById("customer-phone").value;
+          const customerCCCD = document.getElementById("customer-cccd").value;
+          const bookingDate = document.getElementById("booking-date").value;
+          const checkoutDate = document.getElementById("checkout-date").value;
+          const customerNotes = document.getElementById("customer-notes").value;
+
+          // Kiểm tra dữ liệu bắt buộc
+          if (
+            !customerName ||
+            !customerEmail ||
+            !customerPhone ||
+            !customerCCCD ||
+            !bookingDate ||
+            !checkoutDate
+          ) {
+            alert("❌ Vui lòng điền đầy đủ thông tin!");
+            return;
+          }
+
+          // Lấy thông tin từ URL
+          const params = getQueryParams();
+          const roomType = params.roomType || "Single";
+
+          // Lấy dịch vụ đã chọn
+          const serviceCart = getServiceCart();
+
+          // Lấy giá phòng từ local
+          const storedPrice = localStorage.getItem("priceLocal");
+          const roomPrice = parseInt(storedPrice.replace(/\D/g, "")) || 0;
+
+          // Tính tổng dịch vụ
+          let serviceTotal = 0;
+          serviceCart.forEach((item) => {
+            serviceTotal += item.price * item.quantity;
+          });
+
+          // Số đêm
+          const checkIn = new Date(bookingDate);
+          const checkOut = new Date(checkoutDate);
+          const nights =
+            Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24)) || 1;
+
+          // Tính tổng cuối
+          const finalTotal = roomPrice + serviceTotal;
+
+          // Lấy thông tin khách sạn
+          const hotels = getHotels();
+          const hotelId = parseInt(params.hotelId) || 1;
+          const hotel = hotels.find((h) => h.id === hotelId) || hotels[0];
+
+          // ============================
+          // 🟦 TẠO ĐƠN ĐẶT PHÒNG
+          // ============================
+          const booking = {
+            id: "BOOK-" + Date.now(),
+
+            customerName,
+            customerEmail,
+            customerPhone,
+            customerCCCD,
+            customerNotes: customerNotes || "Không có",
+
+            checkInDate: bookingDate,
+            checkOutDate: checkoutDate,
+            nights: nights,
+
+            hotelId,
+            hotelName: hotel.name,
+            hotelAddress: hotel.address,
+            hotelLocation: hotel.location,
+
+            roomType,
+            roomPrice,
+            finalRoomPrice: roomPrice.toLocaleString("vi-VN") + " VND",
+
+            services: serviceCart,
+            totalServices: serviceTotal,
+
+            totalPrice: finalTotal,
+            finalPriceText: finalTotal.toLocaleString("vi-VN") + " VND",
+
+            status: "success",
+            createdAt: new Date().toISOString(),
+          };
+
+          // ============================
+          // 🟩 LƯU VÀO hotelBookings (danh sách)
+          // ============================
+          // ============================
+          // 🟩 LƯU VÀO hotelBookings (danh sách)
+          // ============================
+
+          // Lấy dữ liệu hiện tại
+          let raw = localStorage.getItem("hotelBookings");
+          let parsed;
+
+          try {
+            parsed = raw ? JSON.parse(raw) : null;
+          } catch (e) {
+            parsed = null;
+          }
+
+          // Đảm bảo bookings là MẢNG
+          let bookings;
+          if (Array.isArray(parsed)) {
+            bookings = parsed;
+          } else if (parsed && typeof parsed === "object") {
+            bookings = [parsed];
+          } else {
+            bookings = [];
+          }
+
+          // Thêm booking mới
+          bookings.push(booking);
+
+          // Lưu lại
+          localStorage.setItem("hotelBookings", JSON.stringify(bookings));
+
+          // ============================
+          // 🟪 LƯU VÀO customers (lịch sử)
+          // ============================
+          let customers = JSON.parse(localStorage.getItem("customers")) || [];
+          customers.push(booking);
+          localStorage.setItem("customers", JSON.stringify(customers));
+
+          // ============================
+          // 🟦 THÔNG BÁO
+          // ============================
+          alert(`✓ Đặt phòng thành công!\n\nMã đơn: ${booking.id}`);
+        });
+    </script>
+
+    <!-- Modal thông báo thành công -->
+    <div
+      id="bookingSuccessModal"
+      class="success-modal"
+      aria-hidden="true"
+      style="
+        display: none;
+        position: fixed;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      "
+    >
+      <div
+        style="
+          background: #fff;
+          padding: 24px 28px;
+          border-radius: 10px;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+          max-width: 480px;
+          width: 90%;
+          text-align: center;
+        "
+      >
+        <h3 style="margin: 0 0 8px; color: #2d8f46">✓ Đặt phòng thành công</h3>
+        <p style="margin: 0 0 12px">
+          Mã đặt phòng: <strong id="successBookingCode"></strong>
+        </p>
+        <p style="margin: 0 0 16px; color: #666">
+          Lễ tân sẽ xác nhận đơn của bạn trong thời gian sớm nhất.
+        </p>
+        <div style="display: flex; gap: 8px; justify-content: center">
+          <button
+            onclick="document.getElementById('bookingSuccessModal').classList.remove('show');"
+            style="
+              padding: 8px 14px;
+              border-radius: 6px;
+              border: 1px solid #ccc;
+              background: #fff;
+              cursor: pointer;
+            "
+          >
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <style>
+      .success-modal {
+        display: none;
+      }
+      .success-modal.show {
+        display: flex;
+      }
+    </style>
+  </body>
+</html>

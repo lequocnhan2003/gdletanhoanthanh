@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lịch sử Đặt phòng</title>
+
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="css/booking_history_style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <style>
+      /* Modal chi tiết phòng */
+      .modal-detail {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        animation: fadeIn 0.3s ease;
+      }
+
+      .modal-detail.show {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .modal-detail-content {
+        background-color: #fefefe;
+        padding: 30px;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        max-height: 80vh;
+        overflow-y: auto;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .modal-detail-content .close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        border: none;
+        background: none;
+        padding: 0;
+      }
+
+      .modal-detail-content .close:hover {
+        color: black;
+      }
+
+      .detail-section {
+        margin: 20px 0;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #eee;
+      }
+
+      .detail-section h3 {
+        color: #667eea;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .detail-item {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 10px;
+        margin: 8px 0;
+        padding: 8px 0;
+      }
+
+      .detail-item label {
+        font-weight: 600;
+        color: #555;
+      }
+
+      .detail-item p {
+        color: #333;
+        margin: 0;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header></header>
+
+    <main class="history-container">
+      <a href="dashboard.html" class="btn-back-checkout"> ← Quay lại </a>
+
+      <h1>Lịch sử Đặt phòng của Bạn</h1>
+      <p>Hiển thị các đơn hàng đã đặt theo tài khoản khách hàng.</p>
+
+      <div id="history-list"></div>
+
+      <p id="no-history-message" style="display: none; text-align: center">
+        Bạn chưa có đơn đặt phòng nào.
+      </p>
+    </main>
+
+    <!-- Modal xem chi tiết phòng -->
+    <div id="detailModal" class="modal-detail">
+      <div class="modal-detail-content">
+        <button class="close" onclick="closeDetailModal()">&times;</button>
+        <h2>Chi Tiết Đơn Đặt Phòng</h2>
+
+        <!-- Thông tin khách sạn -->
+        <div class="detail-section">
+          <h3>🏨 Thông Tin Khách Sạn</h3>
+          <div class="detail-item">
+            <label>Tên khách sạn:</label>
+            <p id="detail-hotel-name"></p>
+          </div>
+          <div class="detail-item">
+            <label>Địa chỉ:</label>
+            <p id="detail-hotel-address"></p>
+          </div>
+        </div>
+
+        <!-- Thông tin phòng -->
+        <div class="detail-section">
+          <h3>🏠 Thông Tin Phòng</h3>
+          <div class="detail-item">
+            <label>Loại phòng:</label>
+            <p id="detail-room-type"></p>
+          </div>
+          <div class="detail-item">
+            <label>Giá phòng/đêm:</label>
+            <p id="detail-room-price"></p>
+          </div>
+          <div class="detail-item">
+            <label>Ngày nhận phòng:</label>
+            <p id="detail-check-in"></p>
+          </div>
+          <div class="detail-item">
+            <label>Ngày trả phòng:</label>
+            <p id="detail-check-out"></p>
+          </div>
+          <div class="detail-item">
+            <label>Số đêm:</label>
+            <p id="detail-nights"></p>
+          </div>
+        </div>
+
+        <!-- Tiện ích -->
+        <div class="detail-section">
+          <h3>✨ Tiện Ích Khách Sạn</h3>
+          <div
+            id="detail-amenities"
+            style="display: flex; flex-wrap: wrap; gap: 10px"
+          ></div>
+        </div>
+
+        <!-- Dịch vụ bổ sung -->
+        <div class="detail-section" id="services-section" style="display: none">
+          <h3>🎁 Dịch Vụ Bổ Sung</h3>
+          <div id="detail-services"></div>
+        </div>
+
+        <!-- Giá cả -->
+        <div class="detail-section">
+          <h3>💰 Chi Tiết Giá</h3>
+          <div class="detail-item">
+            <label>Giá phòng:</label>
+            <p id="detail-total-room"></p>
+          </div>
+          <div
+            class="detail-item"
+            id="services-price-item"
+            style="display: none"
+          >
+            <label>Dịch vụ:</label>
+            <p id="detail-total-services"></p>
+          </div>
+          <div
+            class="detail-item"
+            style="
+              border-top: 2px solid #667eea;
+              padding-top: 10px;
+              margin-top: 10px;
+            "
+          >
+            <label style="font-size: 1.1em; color: #667eea"
+              ><strong>Tổng cộng:</strong></label
+            >
+            <p
+              id="detail-total-price"
+              style="font-size: 1.1em; color: #667eea; font-weight: bold"
+            ></p>
+          </div>
+        </div>
+
+        <!-- Mã đặt phòng -->
+        <div class="detail-section">
+          <h3>📌 Thông Tin Đặt Phòng</h3>
+          <div class="detail-item">
+            <label>Mã đặt phòng:</label>
+            <p id="detail-booking-id"></p>
+          </div>
+          <div class="detail-item">
+            <label>Trạng thái:</label>
+            <p id="detail-status"></p>
+          </div>
+          <div class="detail-item">
+            <label>Ngày đặt:</label>
+            <p id="detail-booking-date"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer></footer>
+
+    <script src="auth/auth.js"></script>
+    <script>
+      function loadBookingHistory() {
+        const historyListDiv = document.getElementById("history-list");
+        const noHistoryMessage = document.getElementById("no-history-message");
+
+        // Lấy thông tin user hiện tại
+        const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+        if (!currentUser) {
+          window.location.href = "login.html";
+          return;
+        }
+
+        // Lấy danh sách booking từ localStorage
+        const allBookings =
+          JSON.parse(localStorage.getItem("hotelBookings")) || [];
+
+        // Lọc booking theo tên khách hàng từ currentUser
+        const userBookings = allBookings.filter(
+          (booking) =>
+            booking.customerName === currentUser.username ||
+            booking.customerEmail === currentUser.email
+        );
+
+        if (userBookings.length === 0) {
+          noHistoryMessage.style.display = "block";
+          return;
+        }
+
+        // Sắp xếp theo ngày tạo (mới nhất trước)
+        userBookings.sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+
+        // Tạo HTML cho từng đơn hàng
+        userBookings.forEach((booking) => {
+          const bookingCard = document.createElement("div");
+          bookingCard.className = "booking-card";
+
+          // Tính số đêm
+          const checkIn = new Date(booking.checkInDate);
+          const checkOut = new Date(booking.checkOutDate);
+          const nights =
+            Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24)) || 1;
+
+          const statusClass =
+            booking.status === "Đã xác nhận"
+              ? "status-confirmed"
+              : booking.status === "Chờ xác nhận"
+              ? "status-pending"
+              : "status-cancelled";
+
+          bookingCard.innerHTML = `
+                    <h3>${booking.hotelName}</h3>
+                    <p><strong>Loại phòng:</strong> ${booking.roomType}</p>
+                    <p><strong>Ngày nhận - Trả:</strong> ${
+                      booking.checkInDate
+                    } → ${booking.checkOutDate}</p>
+                    <p><strong>Tổng tiền:</strong> <span class="price-history">${booking.totalPrice.toLocaleString(
+                      "vi-VN"
+                    )} VND</span></p>
+                    <p><strong>Trạng thái:</strong> <span class="${statusClass}">${
+            booking.status
+          }</span></p>
+                    <button onclick="viewBookingDetails('${
+                      booking.id
+                    }')" style="background: #667eea; color: white; padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                        👁️ Xem Chi Tiết
+                    </button>
+                `;
+          historyListDiv.appendChild(bookingCard);
+        });
+      }
+
+      function viewBookingDetails(bookingId) {
+        const allBookings =
+          JSON.parse(localStorage.getItem("hotelBookings")) || [];
+        const booking = allBookings.find((b) => b.id === bookingId);
+
+        if (!booking) {
+          alert("Không tìm thấy đơn đặt phòng");
+          return;
+        }
+
+        // Tính số đêm
+        const checkIn = new Date(booking.checkInDate);
+        const checkOut = new Date(booking.checkOutDate);
+        const nights =
+          Math.ceil((checkOut - checkIn) / (1000 * 60 * 60 * 24)) || 1;
+
+        // Điền thông tin vào modal
+        document.getElementById("detail-hotel-name").textContent =
+          booking.hotelName;
+        document.getElementById("detail-hotel-address").textContent =
+          booking.hotelAddress;
+        document.getElementById("detail-room-type").textContent =
+          booking.roomType;
+        document.getElementById("detail-room-price").textContent =
+          booking.roomPrice.toLocaleString("vi-VN") + " VND";
+        document.getElementById("detail-check-in").textContent =
+          booking.checkInDate;
+        document.getElementById("detail-check-out").textContent =
+          booking.checkOutDate;
+        document.getElementById("detail-nights").textContent = nights + " đêm";
+
+        // Tiện ích
+        const amenitiesDiv = document.getElementById("detail-amenities");
+        amenitiesDiv.innerHTML = "";
+        if (booking.amenities && booking.amenities.length > 0) {
+          booking.amenities.forEach((amenity) => {
+            const span = document.createElement("span");
+            span.textContent = amenity;
+            span.style.background = "#f0f0f0";
+            span.style.padding = "5px 10px";
+            span.style.borderRadius = "5px";
+            amenitiesDiv.appendChild(span);
+          });
+        }
+
+        // Dịch vụ
+        const servicesSection = document.getElementById("services-section");
+        const servicesDiv = document.getElementById("detail-services");
+        if (booking.services && booking.services.length > 0) {
+          servicesSection.style.display = "block";
+          servicesDiv.innerHTML = "";
+          booking.services.forEach((service) => {
+            const div = document.createElement("div");
+            div.style.padding = "8px 0";
+            div.innerHTML = `<strong>${service.name}</strong>: ${(
+              service.price * service.quantity
+            ).toLocaleString("vi-VN")} VND (x${service.quantity})`;
+            servicesDiv.appendChild(div);
+          });
+        } else {
+          servicesSection.style.display = "none";
+        }
+
+        // Giá
+        const roomTotal = booking.roomPrice * nights;
+        const serviceTotal = booking.totalServices || 0;
+
+        document.getElementById("detail-total-room").textContent =
+          roomTotal.toLocaleString("vi-VN") + " VND";
+        document.getElementById("detail-total-services").textContent =
+          serviceTotal.toLocaleString("vi-VN") + " VND";
+        document.getElementById("detail-total-price").textContent =
+          booking.totalPrice.toLocaleString("vi-VN") + " VND";
+
+        if (serviceTotal > 0) {
+          document.getElementById("services-price-item").style.display = "grid";
+        } else {
+          document.getElementById("services-price-item").style.display = "none";
+        }
+
+        // Thông tin đặt
+        document.getElementById("detail-booking-id").textContent = booking.id;
+        document.getElementById("detail-status").textContent = booking.status;
+        document.getElementById("detail-booking-date").textContent = new Date(
+          booking.createdAt
+        ).toLocaleString("vi-VN");
+
+        // Hiển thị modal
+        document.getElementById("detailModal").classList.add("show");
+      }
+
+      function closeDetailModal() {
+        document.getElementById("detailModal").classList.remove("show");
+      }
+
+      // Đóng modal khi click ngoài
+      window.onclick = function (event) {
+        const modal = document.getElementById("detailModal");
+        if (event.target === modal) {
+          modal.classList.remove("show");
+        }
+      };
+
+      window.onload = loadBookingHistory;
+    </script>
+  </body>
+</html>

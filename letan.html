@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lễ Tân - Quản Lý Đặt Phòng</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <link rel="stylesheet" href="css/letan.css" />
+    <script src="auth/auth.js"></script>
+  </head>
+  <body>
+    <header class="letan-header">
+      <div class="header-top">
+        <h1>🏨 Lễ Tân Khách Sạn</h1>
+        <button class="btn-logout" onclick="logout()" title="Đăng xuất">
+          <i class="fas fa-sign-out-alt"></i> Đăng Xuất
+        </button>
+      </div>
+      <p>Quản Lý Đơn Đặt Phòng Của Khách</p>
+    </header>
+
+    <div class="letan-container">
+      <!-- Thanh lọc tìm kiếm -->
+      <div class="filter-section">
+        <h2>Bộ Lọc & Tìm Kiếm</h2>
+        <div class="filter-controls">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Tìm theo tên khách hoặc mã đặt..."
+          />
+          <select id="filterStatus">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Chờ xác nhận">Chờ xác nhận</option>
+            <option value="Đã xác nhận">Đã xác nhận</option>
+            <option value="Đã từ chối">Đã từ chối</option>
+            <option value="Đã nhận phòng">Đã nhận phòng</option>
+            <option value="Đã trả phòng">Đã trả phòng</option>
+          </select>
+          <button class="btn-refresh" onclick="loadBookings()">
+            <i class="fas fa-sync-alt"></i> Làm mới
+          </button>
+        </div>
+      </div>
+
+      <!-- Danh sách đơn đặt phòng -->
+      <div class="bookings-section">
+        <h2>Danh Sách Đơn Đặt Phòng</h2>
+        <div id="bookingsList" class="bookings-grid">
+          <p class="loading">Đang tải dữ liệu...</p>
+        </div>
+      </div>
+    </div>
+
+    <script src="auth/rooms.js"></script>
+    <script src="auth/letan.js"></script>
+  </body>
+</html>
